@@ -1,0 +1,48 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidProfile(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.email is string && data.email.size() <= 120
+          && (!('phone' in data) || data.phone is string);
+    }
+
+    function isValidScreening(data) {
+      return data.patientDetails is map
+          && data.patientDetails.name is string && data.patientDetails.name.size() > 0 && data.patientDetails.name.size() <= 100
+          && data.patientDetails.age is number && data.patientDetails.age >= 0 && data.patientDetails.age <= 130
+          && data.prediction is string && data.prediction.size() <= 50
+          && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+          && (!('imageBase64' in data) || data.imageBase64.size() <= 2000000);
+    }
+
+    // Match user profile document
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidProfile(request.resource.data);
+      allow delete: if false; // Disallow accidental user account deletion
+
+      // Match patient screenings subcollection
+      match /screenings/{screeningId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidScreening(request.resource.data);
+        allow update, delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "orascan-ai-mobile-automation",
+  "version": "1.0.0",
+  "description": "Enterprise-Grade Android Appium Mobile Automation Framework with CI/CD & Multi-Format Reporting",
+  "main": "runners/test_runner.ts",
+  "scripts": {
+    "test": "ts-node runners/test_runner.ts",
+    "test:selenium": "ts-node runners/selenium_runner.ts",
+    "test:spec": "wdio run wdio.conf.ts",
+    "report:generate": "ts-node reporters/generate_all_reports.ts",
+    "clean": "rimraf \"Test Results\" reports"
+  },
+  "keywords": [
+    "appium",
+    "android",
+    "automation",
+    "qa",
+    "sdet",
+    "webdriverio",
+    "ci-cd",
+    "github-actions"
+  ],
+  "author": "OraScan AI QA Engineering",
+  "license": "ISC",
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^20.12.7",
+    "@types/selenium-webdriver": "^4.35.7",
+    "@wdio/appium-service": "^8.36.0",
+    "@wdio/cli": "^8.36.0",
+    "@wdio/local-runner": "^8.36.0",
+    "@wdio/mocha-framework": "^8.36.0",
+    "@wdio/spec-reporter": "^8.36.0",
+    "appium": "^2.11.0",
+    "appium-uiautomator2-driver": "^3.7.0",
+    "selenium-webdriver": "^4.51.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5",
+    "webdriverio": "^8.36.0"
+  }
+}

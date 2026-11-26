@@ -1,0 +1,150 @@
+name: "Live CI/CD Deployment & Live E2E Selenium Testing"
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      override_base_url:
+        description: "Optional custom BASE_URL to test against"
+        required: false
+        type: string
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow one concurrent deployment
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # ==============================================================
+  # BUILD & DEPLOY TO GITHUB PAGES
+  # ==============================================================
+  build-and-deploy:
+    name: "Build & Deploy to GitHub Pages"
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: "[Stage 1] Repository Checkout"
+        uses: actions/checkout@v4
+
+      - name: "[Stage 2] Setup Java & Flutter Environment"
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.x"
+          channel: "stable"
+          cache: true
+
+      - name: "[Stage 2.1] Install Flutter Dependencies"
+        run: flutter pub get
+
+      - name: "[Stage 4] Static Analysis & Code Quality"
+        run: flutter analyze --no-fatal-infos
+
+      - name: "[Stage 3] Build Flutter Web Application"
+        run: |
+          flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      - name: "Configure GitHub Pages"
+        uses: actions/configure-pages@v5
+
+      - name: "Upload Pages Artifact"
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "build/web"
+
+      - name: "[Stage 5] Deploy to GitHub Pages"
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # ==============================================================
+  # LIVE E2E SELENIUM TESTING AGAINST DEPLOYED PAGES
+  # ==============================================================
+  live-selenium-testing:
+    name: "Live E2E Selenium Suite"
+    needs: build-and-deploy
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ inputs.override_base_url || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+      HEADLESS: "true"
+      TIMEOUT_MS: "20000"
+      STRICT_DEPLOYMENT_CHECK: "true"
+    steps:
+      - name: "[Stage 1] Repository Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Node.js Environment"
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: "npm"
+          cache-dependency-path: "automation/package-lock.json"
+
+      - name: "Install Chrome Browser"
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: "Verify Chrome Installation"
+        run: |
+          google-chrome --version
+          which google-chrome
+
+      - name: "[Stage 2] Install Automation Dependencies"
+        run: |
+          cd automation
+          npm ci
+
+      - name: "[Stage 6] Wait for Live GitHub Pages Deployment"
+        run: |
+          echo "Target Live URL: $BASE_URL"
+          for i in {1..30}; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL" || true)
+            echo "Probe $i: $BASE_URL returned HTTP $STATUS"
+            if [ "$STATUS" -eq 200 ]; then
+              echo "Deployment is online and healthy!"
+              break
+            fi
+            sleep 5
+          done
+
+      - name: "[Stage 7 & 8] Execute Live Selenium E2E Tests (400+ Test Cases)"
+        run: |
+          cd automation
+          npm run test:selenium
+
+      - name: "[Stage 9, 10 & 11] Upload Test Results Artifacts"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "orascan-e2e-selenium-live-results"
+          path: "Test Results/"
+          retention-days: 30
+
+      - name: "[Stage 12] Publish GitHub Action Summary"
+        if: always()
+        run: |
+          if [ -f "Test Results/Summary/summary.md" ]; then
+            cat "Test Results/Summary/summary.md" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "## Live Selenium E2E Execution Completed" >> $GITHUB_STEP_SUMMARY
+            echo "Detailed results uploaded to build artifacts." >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: "[Stage 13] Store Historical Results Archive"
+        if: always()
+        run: |
+          mkdir -p .history
+          TIMESTAMP=$(date -u +"%Y%m%d_%H%M%SZ")
+          if [ -f "Test Results/JSON/execution-results.json" ]; then
+            cp "Test Results/JSON/execution-results.json" ".history/run_${TIMESTAMP}.json"
+          fi
