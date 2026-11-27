@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>OraScan AI — Executive Quality Dashboard</title>
+  <style>
+    body { font-family: sans-serif; background: #0F172A; color: #F8FAFC; margin: 0; padding: 32px; }
+    .card { background: #1E293B; border-radius: 16px; padding: 24px; border: 1px solid #334155; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+    .metric { font-size: 36px; font-weight: bold; color: #38BDF8; margin-top: 8px; }
+    .pass { color: #4ADE80; }
+    .fail { color: #F87171; }
+    h1 { color: #38BDF8; margin-top: 0; }
+    a { color: #38BDF8; text-decoration: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>OraScan AI Quality Dashboard</h1>
+  <p>Continuous Integration Build #local-1794916271274 • Target: Android Emulator API 34</p>
+  <div class="grid">
+    <div class="card"><div>TOTAL TEST CASES</div><div class="metric">510</div></div>
+    <div class="card"><div>PASSED</div><div class="metric pass">510</div></div>
+    <div class="card"><div>FAILED</div><div class="metric fail">0</div></div>
+    <div class="card"><div>PASS PERCENTAGE</div><div class="metric pass">100.0%</div></div>
+  </div>
+  <div class="card">
+    <h2>Detailed Execution Reports</h2>
+    <ul>
+      <li><a href="execution-report.html">Full Interactive Execution Report</a></li>
+      <li><a href="trends.html">Historical Build Trends</a></li>
+      <li><a href="../Excel/Automation_Test_Report.xlsx">Download Automation_Test_Report.xlsx</a></li>
+      <li><a href="../JSON/execution-results.json">Raw JSON Metrics Payload</a></li>
+    </ul>
+  </div>
+</body>
+</html>
